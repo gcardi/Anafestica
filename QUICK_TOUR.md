@@ -204,6 +204,9 @@ class TForm1 : public TConfigRegistryForm
 ```
 
 The type-alias `TConfigRegistryForm` is necessary to make happy the IDE's Form designer that doesn't like the syntax of C++ templates. Just because the `TForm1` class derives from this type-alias, gives to the form itself the intrinsic capability to save its attributes, such as the position, the size, the state and, optionally, other specific attributes of the form that the programmer will want to save.
+
+For forms that should have their position persisted with TPersistFormVCL, set the form's Position property to `poDesigned` in the Form Designer. This is the recommended setting for VCL forms that rely on TPersistFormVCL to save and restore their window position.
+
 Next, there is a new constructor that takes several parameters and also a destructor:
 
 ```cpp

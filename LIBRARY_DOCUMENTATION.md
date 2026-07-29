@@ -1080,6 +1080,8 @@ file extension.
 
 A VCL form class that automatically persists form position, size, and state.
 
+Note: for forms that should have their position persisted with TPersistFormVCL, set the form's Position property to `poDesigned` in the Form Designer. This ensures that the form is initialized from the designer layout and that TPersistFormVCL can reliably save and restore the user-adjusted position.
+
 ```cpp
 template<typename CfgSingleton>
 class TPersistFormVCL : public Vcl::Forms::TForm {
@@ -1111,6 +1113,8 @@ public:
 ### TPersistFormFMX
 
 Similar to TPersistFormVCL but for FireMonkey (FMX) forms.
+
+For FMX forms that should have their position persisted with TPersistFormWinFMX, it is still recommended to use the designer layout as the baseline by setting the form's Position property to `poDesigned` in the Form Designer when applicable. This keeps the initial placement consistent with the intended design-time layout before the saved window position is restored.
 
 ```cpp
 template<typename CfgSingleton>

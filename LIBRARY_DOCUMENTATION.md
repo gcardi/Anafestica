@@ -1752,8 +1752,15 @@ This pattern demonstrates:
 
 ## Dependencies
 
-- **Variant back-end (auto-detected)**: `anafestica/CfgNodeValueType.h` selects the variant implementation automatically based on the toolchain's predefined macros — you do **not** need to define anything by hand. `bcc64x` (Clang ≥ 15, `_WIN64`) uses `std::variant` with 21 alternatives (including `std::string` / `std::wstring`); `bcc64` (Clang < 15, affected by RSP-27418) and `bcc32c` fall back to `boost::variant` with 19 alternatives. The internal flag `ANAFESTICA_USE_STD_VARIANT` is defined inside the header on the `bcc64x` path — it is not a user-facing switch, and overriding it manually is unsupported. Legacy non-Clang `BCC32` produces a hard `#error`.
-- **Boost Libraries**: Required by the library on the `boost::variant` path only (i.e. `bcc32c` and `bcc64`). The `bcc64x` library build uses `std::variant` and does not need Boost for value storage. Separately, the bundled test projects still use Boost.Test on all three toolchains.
+[CfgNodeValueType.h](anafestica/CfgNodeValueType.h) selects the variant automatically. No project defines are needed.
+
+| Compiler | Value storage | Supported types | Boost required by the library |
+| --- | --- | --- | --- |
+| `bcc64x` | `std::variant` | 21, including `std::string` and `std::wstring` | No |
+| `bcc64`, `bcc32c` | `boost::variant` | 19 | Boost headers |
+
+The bundled tests use Boost.Test on all three compilers.
+
 - **fkYAML**: Required only when using the YAML backend. `CfgYAML.h` includes `<fkYAML/node.hpp>`, so install fkYAML as a header-only dependency and add its include directory to RAD Studio's include search path for any Clang-based compiler platform that builds `CfgYAML.h` or `CfgYAMLSingleton.h`. The repository includes `register_fkYAML.bat` to automate that registration. The bundled test script does not enable YAML coverage by default; run `test_all.bat --with-yaml` to opt in. If that option is used but fkYAML is not visible, the YAML test block is compiled out.
 - **Embarcadero C++ Compiler**: Only clang-based compilers (bcc32c, bcc64, bcc64x) are supported
 - **RAD Studio**: Compatible with RAD Studio 10.3+ (earlier versions may work but are untested)

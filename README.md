@@ -39,20 +39,11 @@ For detailed API documentation, see [Library Documentation](LIBRARY_DOCUMENTATIO
 
 ### Prerequisites / Dependencies
 
-The library selects the variant implementation automatically based on the compiler:
+**With `bcc64x`, Anafestica uses C++17 `std::variant` and needs no Boost headers.** [CfgNodeValueType.h](anafestica/CfgNodeValueType.h) selects the implementation automatically.
 
-- **bcc64x** (Clang ≥ 15, 64-bit): `std::variant` is used. No preprocessor definitions are needed.
-- **bcc64** (Clang < 15, 64-bit) and **bcc32c** (32-bit Clang): `boost::variant` is used, because `std::variant` has an unresolved assignment bug in those toolchains (see [RSP-27418](https://quality.embarcadero.com/browse/RSP-27418)).
-
-The selection is performed inside `CfgNodeValueType.h` via the `__clang_major__` predefined macro; no manual `ANAFESTICA_USE_STD_VARIANT` definition is required.
-
-When `boost::variant` is selected (`bcc64` or `bcc32c`), the Boost headers are required; install Boost through RAD Studio's GetIt package manager or make an existing Boost installation visible in the compiler include path. For **bcc64x** in recent RAD Studio Florence toolchains based on Clang 20, Anafestica uses `std::variant`, so Boost is not required by the library itself.
-
-The YAML backend has one additional opt-in dependency: `CfgYAML.h` includes `<fkYAML/node.hpp>`. To use `Anafestica::YAML::TConfig` or `Anafestica::TConfigYAMLSingleton`, install fkYAML in header-only mode and add its include directory to RAD Studio's include search path for the Clang-based C++ compilers you build with. Projects that do not include the YAML headers do not need fkYAML.
-
-If you build the bundled test projects, note that the current test harness uses **Boost.Test** on all three toolchains, including `bcc64x`. In other words: `bcc64x` does not need Boost for Anafestica's `std::variant` path, but the test executables still depend on Boost.Test.
-
-Please note that only Clang-based compilers are supported by this library (i.e., bcc32c, bcc64, and bcc64x).
+- For `bcc64` and `bcc32c`, install the Boost headers for `boost::variant` via GetIt or add them to the compiler include path.
+- For YAML, add the include directory containing `fkYAML/node.hpp`.
+- To build the bundled tests, install Boost.Test on all three toolchains.
 
 ### Installing
 

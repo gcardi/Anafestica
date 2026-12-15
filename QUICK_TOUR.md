@@ -420,7 +420,7 @@ Finally, the next line sets the `comboboxFontName` to reflect the font name just
     SelectCurrentFont();
 ```
 
-Let's spend a few words for the destructor. A destructor who throws exceptions is known to be evil. As the destructor is responsible for writing the custom attributes on the node associated with the form, it must protect itself from any exceptions that could occur in the calling of `SaveProperties()` function.
+**Never let exceptions escape a destructor.** If one form fails to save its settings, the other forms should still get a chance to save theirs. The destructor below catches all exceptions from `SaveProperties()` so that the shutdown loop can continue.
 
 ```cpp
 __fastcall TForm1::~TForm1()
@@ -433,7 +433,7 @@ __fastcall TForm1::~TForm1()
 }
 ```
 
-The `SaveProperties()' function has the responsibility is to store all the custom attributes into the container.
+The demo silently ignores the error. In a production application, you can log it here as long as the logging code cannot throw.
 
 Now, let's discuss the two key-functions, namely `SaveProperties` and `RestoreProperties`. They are responsible for retrieving and storing additional form attributes. In this sample, they use two macros that greatly simplify the job: the `RESTORE_LOCAL_PROPERTY` macro for retrieving the attribute, and the `SAVE_LOCAL_PROPERTY` macro for storing it. For each property you want to make persistent, you have to add the corresponding lines in both the `SaveProperties` and `RestoreProperties` functions. The particle *LOCAL* in the macro names means that the attribute is saved or restored in the main form's node, i.e. "local" to the form itself.
 
@@ -452,57 +452,20 @@ void TForm1::SaveProperties() const
 //---------------------------------------------------------------------------
 ```
 
-Finally, let's write a loop to destroy all the forms before exiting from the WinMain functions in the main module of the project:
+### Save the settings on exit
+
+`TForm1::~TForm1()` saves the selected font. To keep the configuration singleton available during form destruction, add this loop immediately after `Application->Run()` in [Project1.cpp](Demo/VCLSimpleDemo/Project1.cpp).
 
 ```cpp
-        while ( auto const Cnt = Screen->FormCount ) {
-            delete Screen->Forms[Cnt - 1];
-        }
-```
-
-The overall text is:
-
-Project1.cpp
-```cpp
-//---------------------------------------------------------------------------
-
-#include <vcl.h>
-#pragma hdrstop
-#include <tchar.h>
-//---------------------------------------------------------------------------
-USEFORM("Unit1.cpp", Form1);
-//---------------------------------------------------------------------------
-int WINAPI _tWinMain(HINSTANCE, HINSTANCE, LPTSTR, int)
-{
-    try
-    {
-        Application->Initialize();
-        Application->MainFormOnTaskBar = true;
-        Application->CreateForm(__classid(TForm1), &Form1);
-        Application->Run();
-        while ( auto const Cnt = Screen->FormCount ) {
-            delete Screen->Forms[Cnt - 1];
-        }
-    }
-    catch (Exception &exception)
-    {
-        Application->ShowException(&exception);
-    }
-    catch (...)
-    {
-        try
-        {
-            throw Exception("");
-        }
-        catch (Exception &exception)
-        {
-            Application->ShowException(&exception);
-        }
-    }
-    return 0;
+Application->Run();
+while ( auto const Cnt = Screen->FormCount ) {
+    delete Screen->Forms[Cnt - 1];
 }
-//---------------------------------------------------------------------------
 ```
+
+Each iteration deletes the last form currently listed by `Screen`. The loop also handles additional forms without any changes to `Project1.cpp`.
+
+This tour stores settings in the Registry. The demo uses JSON by default.
 
 Ok! We're almost done.
 

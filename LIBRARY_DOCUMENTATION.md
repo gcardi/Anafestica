@@ -1812,46 +1812,24 @@ The library uses exceptions for error conditions:
 5. Handle exceptions appropriately in production code
 6. Use properties with persistence macros for cleaner code (as shown in examples)
 7. Use the `_D()` macro around string literals for proper Unicode support in Embarcadero C++
-8. **For Clang-based compilers (bcc32c, bcc64, bcc64x)**: Add form cleanup code in your project's main application file to ensure proper destruction order. Since the library uses singletons for serialization, you must manually destroy all forms before the application terminates to prevent access to destroyed singletons. Add the following code after `Application->Run()`:
+8. Destroy forms that save settings in their destructors while the configuration singleton is still alive.
 
-   ```cpp
-   while (auto const Cnt = Screen->FormCount) {
-       delete Screen->Forms[Cnt - 1];
-   }
-   ```
+### VCL shutdown
 
-   This ensures that form objects (which may hold references to configuration singletons) are properly destroyed before the singletons themselves are cleaned up by the runtime.
+The [VCL demo](Demo/VCLSimpleDemo/Project1.cpp) destroys the remaining forms while the configuration singleton is still alive. Place this loop immediately after the message loop returns.
 
-   Example: 
-   
-   ```cpp
-   int WINAPI _tWinMain(HINSTANCE, HINSTANCE, LPTSTR, int)
-   {
-       try
-       {
-           Application->Initialize();
-           Application->MainFormOnTaskBar = true;
-           Application->CreateForm(__classid(TForm1), &Form1);
-           Application->Run();
-           while ( auto const Cnt = Screen->FormCount ) {
-               delete Screen->Forms[Cnt - 1];
-           }
-       }
-       catch (Exception &exception) {
-           Application->ShowException(&exception);
-       }
-       catch (...)
-       {
-           try {
-               throw Exception("");
-           }
-           catch (Exception &exception) {
-               Application->ShowException(&exception);
-           }
-       }
-       return 0;
-   }
-   ```
+```cpp
+Application->Run();
+while ( auto const Cnt = Screen->FormCount ) {
+    delete Screen->Forms[Cnt - 1];
+}
+```
+
+Destroying a form removes it from `Screen->Forms`. Reading `FormCount` again on each iteration accounts for forms that disappear when their owner is destroyed. Forms closed and freed earlier are already absent.
+
+**Keep destructors non-throwing.** Each form should catch all exceptions from `SaveProperties()` inside its own destructor, as [the demo does](Demo/VCLSimpleDemo/Unit1.cpp). This lets the shutdown loop continue saving the remaining forms even if one save fails. If you log the failure, make sure the error handler cannot throw.
+
+The loop follows the current list in reverse order. If a form needs another form or a data module to save its settings, make sure that dependency remains available until saving completes. Leave `Application` to the VCL.
 
 ## Limitations
 
